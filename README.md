@@ -117,6 +117,8 @@ LiveChat.getInstance().newMessageListener =
    }
 ```
 
+> **Note:** `isChatShown` tells you whether the chat view is visible, not whether the customer is looking at the conversation. It is also `true` when a message arrives while the customer is on the Welcome screen, so a counter that only includes messages with `isChatShown == false` will skip it.
+
 # UI customization
 
 While the chat appearance and language are managed through the application settings, you can customize the error view when chat cannot be loaded.
@@ -133,13 +135,23 @@ You can also entirely override the default error view by including `live_chat_er
 
 By default, activity will follow your activity's theme. To change this configuration, you can override the activity declaration in your app's `AndroidManifest.xml` file.
 
+> **Note:** If your app theme has an ActionBar, it can cover the top of the chat. To avoid this, declare the activity with a theme without an ActionBar:
+
+```xml
+<activity
+    android:name="com.livechatinc.chatsdk.src.presentation.LiveChatActivity"
+    android:theme="@style/Theme.AppCompat.Light.NoActionBar" />
+```
+
 # Clearing chat session
 
-The chat window uses WebView's cookies to store the session. To clear the chat session, call:
+The chat window uses WebView's cookies and web storage to store the session. To clear the chat session, call:
 
 ```kotlin
 LiveChat.getInstance().signOutCustomer()
 ```
+
+> **Note:** This clears cookies and web storage for all WebViews in your app, not only for the chat. If your app uses other WebViews, their users may be signed out too.
 
 # Link handling
 

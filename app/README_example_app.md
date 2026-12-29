@@ -5,79 +5,110 @@ Example app for **ChatSDK** demonstrating integration and usage
 
 ## Setup
 
-In `settings.gradle` add example app module 
+You need JDK 17 and the Android SDK.
+
+1. In `settings.gradle`, add the example app module:
+
+   ```gradle
+   include ':chat-sdk', ':app'
+   ```
+
+2. Create a `local.properties` file in the project root with your license:
+
+   ```properties
+   license="<YOUR_LICENSE>"
+   ```
+
+3. Run the `devDebug` variant, or build it from the command line:
+
+   ```bash
+   ./gradlew :app:assembleDevDebug
+   ```
+
+> **Note:** The quotes in `local.properties` are required. Without them the build fails with `cannot find symbol`.
+
+If you do not set a license, the app uses the one in `BaseApplication.java`.
+
+The `dev` and `prod` flavors differ only in the application ID and version name.
+
+### Using the local SDK code
+
+By default, the example app uses a published version of the SDK. To test your changes to the SDK, replace the dependency in `app/build.gradle`:
+
 ```gradle
-include ':ChatSDK', ':app'
+implementation project(':chat-sdk')
 ```
 
-Configure your license in one of two ways:
-* For production: Edit the license in `BaseApplication.kt`
-* For production or development: Use `local.properties` (see below)
+> **Note:** Do not commit the changes to `settings.gradle` and `app/build.gradle`.
 
-### License and environment configuration
+### Using a different chat URL
 
-Create a `local.properties` file in the project root with:
+By default, the SDK fetches the chat URL from the LiveChat servers. To load the chat from another environment, [use the local SDK code](#using-the-local-sdk-code) and add `chatUrl` to `local.properties`:
 
-```
-license="<YOUR_LICENSE>"
-chatUrl="https://<prod_or_test_env>/any/url/but/must/contain{%license%}and{%group%}placeholders"
-clientId="<YOUR_CLIENT_ID_FROM_DEVELOPERS_CONSOLE>" # Used for CIP
-licenseId="<YOUR_LICENSE_ID_FROM_DEVELOPERS_CONSOLE>" # Used for CIP
+```properties
+chatUrl="https://<host>/<path>?license_id={%license%}&group={%group%}&webview_widget=1"
 ```
 
-> **Note:** `chatUrl` must contain `{%license%}` and `{%group%}` placeholders
+> **Note:** `chatUrl` must contain the `{%license%}` and `{%group%}` placeholders and at least one query parameter. It is compiled into the SDK, so do not publish an SDK build with it set.
 
-### Locally development environment
+### Local development environment
 
-* Add `android:usesCleartextTraffic="true"` to application tag in `app/src/main/AndroidManifest.xml`
-* Create a link to your dev machine local host in `local.properties`: 
-http://10.0.2.2:3000/iframe.html?group=0&license_id=100370559&webview_widget=1 put it in
-* (required for CIP) Add http://10.0.2.2:3000 to Redirect URI whitelist in Developers console for App
-  Authorization - more about emulator networking [here](https://developer.android.com/studio/run/emulator-networking)
+To load a chat widget that runs on your computer:
 
-### Debugging
+* [Use the local SDK code](#using-the-local-sdk-code)
+* Add `android:usesCleartextTraffic="true"` to the application tag in `app/src/main/AndroidManifest.xml`
+* Set the address of your computer, as seen from the emulator, in `local.properties`:
 
-#### Inspecting WebView in Chrome DevTools
+  ```properties
+  chatUrl="http://10.0.2.2:3000/iframe.html?license_id={%license%}&group={%group%}&webview_widget=1"
+  ```
 
-To inspect the WebView before chat is loaded:
+* If authorization fails, add `http://10.0.2.2:3000` to the Redirect URI whitelist in the Developers Console, under App Authorization
 
-* Use `LiveChatViewLifecycleScope.APP` scope
-* Load empty document during webview configuration in `LiveChatView.configureWebView()` 
-```kotlin
-    private fun configureWebView() {
-        ...
+Read more about emulator networking [here](https://developer.android.com/studio/run/emulator-networking).
 
-        webView.loadUrl("data:text/html,<html></html>")
-    }
-```
-* Initialize LiveChatView at the end of `HomeFragment.onViewCreated()` 
+## Debugging
 
-```kotlin
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        ...
+### Inspecting WebView in Chrome DevTools
 
-        LiveChat.getInstance().getLiveChatView()
-    }
-```
-* Navigate to `chrome://inspect` - you should see your WebView listed there once you reach current library home screen
+Run a debug build and open `chrome://inspect` in Chrome on your computer.
 
-### Build issues
+To inspect the WebView before the chat is loaded:
 
-If you encounter build issues during initial sync:
+* Use the `LiveChatViewLifecycleScope.APP` scope
+* [Use the local SDK code](#using-the-local-sdk-code), and load an empty document at the end of `LiveChatView.configureWebView()`
 
-Set Gradle JDK:
-* `cmd + ,` → search Gradle → select jbr-17 for Gradle JDK
+  ```kotlin
+  private fun configureWebView() {
+      ...
 
-Update Java compatibility:
-* `cmd + ;` -> Modules -> select app module -> set Source Compatibility and Target Compatibility to
-  Java 1.8. Same for library module
+      webView.loadUrl("data:text/html,<html></html>")
+  }
+  ```
 
-### Testing on Physical Devices
+* Create the `LiveChatView` at the end of `HomeFragment.onViewCreated()`
 
-To run the app on a real device:
+  ```kotlin
+  override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+      ...
 
-* enable [developer options](https://developer.android.com/studio/debug/dev-options) on android device
-* connect via usb
-* select your device - same place where you select Android Emulator
+      LiveChat.getInstance().getLiveChatView()
+  }
+  ```
 
-> Note: When testing on a physical device, local widget connections might be challenging, but test and production environment configurations should work fine
+* Navigate to `chrome://inspect`. Your WebView is listed there once you reach the example app's home screen
+
+## Build issues
+
+If the initial sync or build fails, check that Gradle uses JDK 17. The version bundled with Android Studio can be too new:
+
+* In Android Studio: `cmd + ,` → search Gradle → select a JDK 17 as the Gradle JDK
+* On the command line: set `JAVA_HOME` to a JDK 17
+
+## Testing on physical devices
+
+* Enable [developer options](https://developer.android.com/studio/debug/dev-options) on the Android device
+* Connect it via USB
+* Select your device in the same place where you select the Android Emulator
+
+> **Note:** `10.0.2.2` works only on the emulator, so a widget running on your computer is harder to reach from a physical device. Other environments work normally.
